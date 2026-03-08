@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int          @id @default(autoincrement())
+  email               String       @unique
+  password_hash       String
+  role                String       // "ADMIN" or "PILOT"
+  name                String
+  license_type        String?      // e.g., "A321", "B737"
+  base_location       String?      // e.g., "ATL", "DTW"
+  medical_cert_expiry DateTime?
+  complaints_count    Int          @default(0)
+  is_available        Boolean      @default(true)
+  leave_status        String       @default("NONE") // NONE, PENDING, APPROVED
+  assignments         Assignment[]
+  complaints          Complaint[]
+  leave_requests      LeaveRequest[]
+}
+
+model Aircraft {
+  id           Int      @id @default(autoincrement())
+  tail_number  String   @unique
+  model        String   // e.g., "A321", "B737-900ER"
+  status       String   @default("AVAILABLE") // AVAILABLE, MAINTENANCE
+  flights      Flight[]
+}
+
+model Flight {
+  id                    Int          @id @default(autoincrement())
+  flight_number         String       @unique
+  departure_time        DateTime
+  arrival_time          DateTime
+  origin                String
+  destination           String
+  distance_nm           Int          @default(0)
+  required_license_type String
+  aircraft_id           Int?
+  aircraft              Aircraft?    @relation(fields: [aircraft_id], references: [id])
+  assignments           Assignment[]
+}
+
+model Assignment {
+  id        Int      @id @default(autoincrement())
+  pilot_id  Int
+  flight_id Int
+  status    String   @default("SCHEDULED")
+  pilot     User     @relation(fields: [pilot_id], references: [id])
+  flight    Flight   @relation(fields: [flight_id], references: [id])
+}
+
+model Complaint {
+  id          Int      @id @default(autoincrement())
+  pilot_id    Int
+  description String
+  date_logged DateTime @default(now())
+  resolved    Boolean  @default(false)
+  pilot       User     @relation(fields: [pilot_id], references: [id])
+}
+
+model LeaveRequest {
+  id          Int      @id @default(autoincrement())
+  pilot_id    Int
+  start_date  DateTime
+  end_date    DateTime
+  status      String   @default("PENDING") // PENDING, APPROVED, DENIED
+  pilot       User     @relation(fields: [pilot_id], references: [id])
+}
